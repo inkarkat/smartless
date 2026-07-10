@@ -114,17 +114,25 @@ do
 			commands+="${commands:+ $SMARTLESSRECALL_COMMAND_JOINER }${cmd}"
 			;;
 
-	-@([EFGPivwxsaIrRUz]))
-			grepArgs+=("$1"); shift; haveMatcher=t;;
-	--@(extended-regexp|fixed-strings|basic-regexp|perl-regexp|ignore-case|invert-match|word-regexp|line-regexp|no-messages|text|recursive|dereference-recursive|binary|null-data))
-			grepArgs+=("$1"); shift; haveMatcher=t;;
-	-[efmDd])	grepArgs+=("$1" "${2?}"); shift; shift; haveMatcher=t;;
-	--@(regexp|file|color|colour|max-count|binary-files|devices|directories|exclude|exclude-from|include)=*)
-			grepArgs+=("$1"); shift; haveMatcher=t;;
-	--@(regexp|file|color|colour|max-count|binary-files|devices|directories|exclude|exclude-from|include))
+	--regexp|-e|--file|-f)
 			grepArgs+=("$1" "${2?}"); shift; shift; haveMatcher=t;;
+	--@(regexp|file)=*)
+			grepArgs+=("$1");  shift; haveMatcher=t;;
+	-@([EFGPivwxsaIrRUz]))
+			grepArgs+=("$1"); shift;;
+	--@(extended-regexp|fixed-strings|basic-regexp|perl-regexp|ignore-case|invert-match|word-regexp|line-regexp|no-messages|text|recursive|dereference-recursive|binary|null-data))
+			grepArgs+=("$1"); shift;;
+	-[mDd])		grepArgs+=("$1" "${2?}"); shift; shift;;
+	--@(color|colour|max-count|binary-files|devices|directories|exclude|exclude-from|include)=*)
+			grepArgs+=("$1"); shift;;
+	--@(color|colour|max-count|binary-files|devices|directories|exclude|exclude-from|include))
+			grepArgs+=("$1" "${2?}"); shift; shift;;
 
-	*)		if [ "$haveMatcher" ]; then
+	*)		if [ ${#grepArgs[@]} -gt 0 ] && [ ! "$haveMatcher" ]; then
+			    # We have GREP-ARGS, but no PATTERN yet; this is the PATTERN.
+			    grepArgs+=("$1")
+			    haveMatcher=t
+			elif [ "$haveMatcher" ]; then
 			    commandArgs+=("$1")
 			elif [ -z "$count" ] && [[ "$1" =~ ^[0-9]+$ ]]; then
 			    # Number means N'th recent capture, but could also index into multiple results.
