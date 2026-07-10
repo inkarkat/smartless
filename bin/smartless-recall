@@ -147,7 +147,7 @@ do
 				filespec="${filespecs[0]}"
 			    elif [ -n "$count" -a -n "$commands" ]; then
 				# With a COMMAND, "N PATTERN" is not supported and instead interpreted as
-				# "N COMMAND-ARG"; you need to use "N --grep PATTERN ;" instead.
+				# "N COMMAND-ARG"; you need to use "N -e PATTERN ;" instead.
 				commandArgs+=("$1")
 			    else
 				# Take the newest / N'th matching file.
