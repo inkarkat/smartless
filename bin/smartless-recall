@@ -13,6 +13,8 @@ printShortUsage()
     # skim the long one.
     printf 'Usage: %q %s\n' "$(basename "$1")" "[\"\"|N|NAME|NAME-GLOB|[N] [GREP-ARGS ...] PATTERN] [-?|-h|--help]"
     printf 'Usage: %q %s\n' "$(basename "$1")" "[--recapture] -c|--command \"COMMANDLINE\" [...] | --exec SIMPLECOMMAND [...]${fileMarker:+ [}${fileMarker}${fileMarker:+] [...]} ${SMARTLESSRECALL_EXEC_END} [--exec ...] [\"\"|N|NAME|NAME-GLOB|PATTERN|[N] GREP-ARGS ... PATTERN] [COMMAND-ARGS ...]"
+    printf 'Usage: %q %s\n' "$(basename "$1")" "[--recapture] \"\"|N|NAME|NAME-GLOB|PATTERN|[N] GREP-ARGS ... PATTERN SIMPLECOMMAND [...]${fileMarker:+ [}${fileMarker}${fileMarker:+] [...]}"
+    printf 'Usage: %q %s\n' "$(basename "$1")" "[--recapture] [-c|--command \"COMMANDLINE\" [...] | --exec SIMPLECOMMAND [...]${fileMarker:+ [}${fileMarker}${fileMarker:+] [...]} ${SMARTLESSRECALL_EXEC_END} [--exec ...]] [\"\"|N|NAME|NAME-GLOB|PATTERN|[N] GREP-ARGS ... PATTERN] -- SIMPLECOMMAND [...]${fileMarker:+ [}${fileMarker}${fileMarker:+] [...]}"
 }
 printUsage()
 {
@@ -128,12 +130,25 @@ do
 	--@(color|colour|max-count|binary-files|devices|directories|exclude|exclude-from|include))
 			grepArgs+=("$1" "${2?}"); shift; shift;;
 
+	--)		shift
+			printf -v quotedSimpleCommand '%q ' "$@"
+			printf -v escapedFileMarker %q "$fileMarker"
+			commands+="${commands:+ $SMARTLESSRECALL_COMMAND_JOINER }${quotedSimpleCommand//"$escapedFileMarker"/$fileMarker}"	# %q escapes {}, we don't want that to have it interpolated later.
+			break
+			;;
 	*)		if [ ${#grepArgs[@]} -gt 0 ] && [ ! "$haveMatcher" ]; then
 			    # We have GREP-ARGS, but no PATTERN yet; this is the PATTERN.
 			    grepArgs+=("$1")
 			    haveMatcher=t
 			elif [ "$haveMatcher" ]; then
-			    commandArgs+=("$1")
+			    if [ -n "$commands" ]; then
+				commandArgs+=("$1")
+			    else
+				printf -v quotedSimpleCommand '%q ' "$@"
+				printf -v escapedFileMarker %q "$fileMarker"
+				commands="${quotedSimpleCommand//"$escapedFileMarker"/$fileMarker}"	# %q escapes {}, we don't want that to have it interpolated later.
+				break
+			    fi
 			elif [ -z "$count" ] && [[ "$1" =~ ^[0-9]+$ ]]; then
 			    # Number means N'th recent capture, but could also index into multiple results.
 			    count="$1"
