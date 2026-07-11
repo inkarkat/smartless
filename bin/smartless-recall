@@ -163,7 +163,8 @@ do
 			    elif potentialFilespec="${SMARTLESS_CAPTURE_DIR}/${1}" && [ -r "$potentialFilespec" ]; then
 				# Take the full given NAME.
 				filespec="$potentialFilespec"
-			    elif readarray -t filespecs < <(globmatch --files-matching "*${1}*" "$SMARTLESS_CAPTURE_DIR"/*) \
+			    elif type -t -- globmatch >/dev/null \
+				&& readarray -t filespecs < <(globmatch --files-matching "*${1}*" "$SMARTLESS_CAPTURE_DIR"/*) \
 				&& [ ${#filespecs[@]} -eq 1 ]
 			    then
 				# Take a unique partial NAME.
