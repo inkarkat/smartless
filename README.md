@@ -15,6 +15,7 @@ The original author (Stefan Heule) wrote a [blog post](http://stefanheule.com/bl
 * For recalling captured output by _PATTERN_ search, `grep` is needed.
 * [inkarkat/shell-basics](https://github.com/inkarkat/shell-basics) for recalling captured output via _NAMEGLOB_ (via the `globmatch` command)
 * To save disk space by de-duplicating captures, the [`rdfind` command](https://rdfind.pauldreik.se/) is used if available.
+* [inkarkat/shell-debugging](https://github.com/inkarkat/shell-debugging) for debugging (optional)
 
 ## Installation
 
