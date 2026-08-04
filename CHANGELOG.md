@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.1.0 - 04-Aug-2026
+### Changed
+- smartless-recall directly parses grep arguments without requiring wrapping those in --grep GREP-ARGS ... ; - that's too cumbersome and hard to remember.
+- smartless-recall also supports an appended SIMPLECOMMAND (in addition to `-c|--command|--exec`).
+### Fixed
+- smartless-recall ignores any directories in `SMARTLESS_CAPTURE_DIR` and handles a completely empty directory
+- smartless-recall correctly parses a PATTERN argument (instead of COMMAND-ARGS) after `grep` arguments that don't supply a pattern (i.e. everything but `-e|--regexp|-f|--file`).
+
 ## 2.0.2 - 11-Feb-2025
 ### Fixed
 - less eats the head's last char right at the end of the line

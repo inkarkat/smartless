@@ -1,10 +1,9 @@
 #!/bin/bash
 set -o pipefail
-shopt -qs extglob
+shopt -qs extglob nullglob
 
 : ${SMARTLESSRECALL_COMMAND_JOINER=;}
 : ${SMARTLESSRECALL_EXEC_END=;}
-: ${SMARTLESSRECALL_GREP_END=;}
 : ${SMARTLESSRECALL_FILE_MARKER='{}'}
 fileMarker="$SMARTLESSRECALL_FILE_MARKER"; unset SMARTLESSRECALL_FILE_MARKER
 
@@ -12,8 +11,11 @@ printShortUsage()
 {
     # Note: short followed by long option; if the user knows the short one, she can
     # skim the long one.
-    printf 'Usage: %q %s\n' "$(basename "$1")" "[\"\"|N|NAME|NAME-GLOB|[N] PATTERN|[N] --grep GREP-ARGS ... ${SMARTLESSRECALL_GREP_END}] [-?|-h|--help]"
-    printf 'Usage: %q %s\n' "$(basename "$1")" "[--recapture] -c|--command \"COMMANDLINE\" [...] | --exec SIMPLECOMMAND [...]${fileMarker:+ [}${fileMarker}${fileMarker:+] [...]} ${SMARTLESSRECALL_EXEC_END} [--exec ...] [\"\"|N|NAME|NAME-GLOB|PATTERN|[N] --grep GREP-ARGS ... ${SMARTLESSRECALL_GREP_END}] [COMMAND-ARGS ...]"
+    printf 'Usage: %q %s\n' "$(basename "$1")" '[--recapture] [-?|-h|--help] ...'
+    printf 'Usage: %q %s\n' "$(basename "$1")" '... [""|N|NAME|NAME-GLOB|[N] [GREP-ARGS ...] PATTERN]'
+    printf 'Usage: %q %s\n' "$(basename "$1")" "... -c|--command \"COMMANDLINE\" [...] | --exec SIMPLECOMMAND [...]${fileMarker:+ [}${fileMarker}${fileMarker:+] [...]} ${SMARTLESSRECALL_EXEC_END} [--exec ...] [\"\"|N|NAME|NAME-GLOB|PATTERN|[N] GREP-ARGS ... PATTERN] [COMMAND-ARGS ...]"
+    printf 'Usage: %q %s\n' "$(basename "$1")" "... \"\"|N|NAME|NAME-GLOB|PATTERN|[N] GREP-ARGS ... PATTERN SIMPLECOMMAND [...]${fileMarker:+ [}${fileMarker}${fileMarker:+] [...]}"
+    printf 'Usage: %q %s\n' "$(basename "$1")" "... [-c|--command \"COMMANDLINE\" [...] | --exec SIMPLECOMMAND [...]${fileMarker:+ [}${fileMarker}${fileMarker:+] [...]} ${SMARTLESSRECALL_EXEC_END} [--exec ...]] [\"\"|N|NAME|NAME-GLOB|PATTERN|[N] GREP-ARGS ... PATTERN] -- SIMPLECOMMAND [...]${fileMarker:+ [}${fileMarker}${fileMarker:+] [...]}"
 }
 printUsage()
 {
@@ -37,20 +39,19 @@ HELPDESCRIPTION
     printShortUsage "$1"
     echo
     cat <<HELPTEXT
-    --grep GREP-ARGS [...] ${SMARTLESSRECALL_GREP_END}
-			Recall the newest capture file that matches GREP-ARGS;
-			all following arguments are taken to be grep arguments
-			until an argument consisting of '${SMARTLESSRECALL_GREP_END}' is encountered.
+    GREP-ARGS [...]	Recall the newest capture file whose contents are
+			matched by GREP-ARGS.
     --recapture		If COMMAND(s) invoke smartless themselves (on the
 			recalled output), do capture that as well. By default,
 			captures are turned off to allow repeated recalls of the
 			same output.
-    --command|-c CMD	Execute CMD as a command-line.${fileMarker:+ The string $fileMarker is
-			replaced by the recalled output file.}
+    --command|-c CMD	Execute CMD as a command-line. The recalled output file
+			${fileMarker:+either }is appended${fileMarker:+ or replaces any $fileMarker marker} inside
+			COMMANDLINE.
     --exec CMD [...] ${SMARTLESSRECALL_EXEC_END}	Execute CMD; all following arguments are taken to be
 			arguments to the CMD until an argument consisting of
-			'${SMARTLESSRECALL_EXEC_END}' is encountered.${fileMarker:+ The string $fileMarker is replaced by the
-			recalled output file.}
+			'${SMARTLESSRECALL_EXEC_END}' is encountered. The recalled output file ${fileMarker:+either }is
+			appended${fileMarker:+ or replaces any $fileMarker marker} inside COMMANDLINE.
 HELPTEXT
 }
 
@@ -67,8 +68,9 @@ ensureCaptureDir()
 
 getCaptures()
 {
+    ensureCaptureDir || return $?
     readarray -t captures < <(ls -d -t "$SMARTLESS_CAPTURE_DIR"/*)
-    if [ ${#captures[@]} -eq 0 ]; then
+    if [ ${#captures[@]} -eq 0 ] || [ ${#captures[@]} -eq 1 -a "${captures[0]}" = . ]; then
 	printf >&2 'ERROR: No captured outputs in %s\n' "$SMARTLESS_CAPTURE_DIR"
 	exit 2
     fi
@@ -76,14 +78,15 @@ getCaptures()
 
 recallByNumber()
 {
-    getCaptures
-    printf %s "${captures[${1:?} - 1]}"
+    getCaptures \
+	&& printf %s "${captures[${1:?} - 1]}"
 }
 
 recallGrep()
 {
-    getCaptures	# Note: Cannot simply use $SMARTLESS_CAPTURE_DIR/* glob here because we want to return a match in the newest capture.
-    grep --no-messages --files-with-matches "$@" -- "${captures[@]}" | sed -ne "${count:-1}p"
+    # Note: Cannot simply use $SMARTLESS_CAPTURE_DIR/* glob here because we want to return a match in the newest capture.
+    getCaptures \
+	&& grep --no-messages --files-with-matches --directories=skip "$@" -- "${captures[@]}" | sed -ne "${count:-1}p"
 }
 
 isRecapture=
@@ -113,55 +116,67 @@ do
 			shift
 			commands+="${commands:+ $SMARTLESSRECALL_COMMAND_JOINER }${cmd}"
 			;;
-	--grep)		shift
-			typeset -a grepArgs=()
-			while [ $# -gt 0 -a "$1" != "$SMARTLESSRECALL_GREP_END" ]
-			do
-			    grepArgs+=("$1")
-			    shift
-			done
-			if [ $# -eq 0 ]; then
-			    echo "ERROR: --grep must be concluded with '${SMARTLESSRECALL_GREP_END}'"; echo; printUsage "$0"
-			    exit 2
-			fi >&2
-			shift
-			if [ ${#grepArgs[@]} -eq 0 ]; then
-			    echo 'ERROR: --grep must be followed by at least one GREP-ARG.'; echo; printUsage "$0"
-			    exit 2
-			fi >&2
-			haveMatcher=t
-			filespec="$(recallGrep "${grepArgs[@]}")" || exit $?
+
+	--regexp|-e|--file|-f)
+			grepArgs+=("$1" "${2?}"); shift; shift; haveMatcher=t;;
+	--@(regexp|file)=*)
+			grepArgs+=("$1");  shift; haveMatcher=t;;
+	-@([EFGPivwxsaIrRUz]))
+			grepArgs+=("$1"); shift;;
+	--@(extended-regexp|fixed-strings|basic-regexp|perl-regexp|ignore-case|invert-match|word-regexp|line-regexp|no-messages|text|recursive|dereference-recursive|binary|null-data))
+			grepArgs+=("$1"); shift;;
+	-[mDd])		grepArgs+=("$1" "${2?}"); shift; shift;;
+	--@(color|colour|max-count|binary-files|devices|directories|exclude|exclude-from|include)=*)
+			grepArgs+=("$1"); shift;;
+	--@(color|colour|max-count|binary-files|devices|directories|exclude|exclude-from|include))
+			grepArgs+=("$1" "${2?}"); shift; shift;;
+
+	--)		shift
+			printf -v quotedSimpleCommand '%q ' "$@"
+			printf -v escapedFileMarker %q "$fileMarker"
+			commands+="${commands:+ $SMARTLESSRECALL_COMMAND_JOINER }${quotedSimpleCommand//"$escapedFileMarker"/$fileMarker}"	# %q escapes {}, we don't want that to have it interpolated later.
+			break
 			;;
-	*)		if [ "$haveMatcher" ]; then
-			    commandArgs+=("$1")
+	*)		if [ ${#grepArgs[@]} -gt 0 ] && [ ! "$haveMatcher" ]; then
+			    # We have GREP-ARGS, but no PATTERN yet; this is the PATTERN.
+			    grepArgs+=("$1")
+			    haveMatcher=t
+			elif [ "$haveMatcher" ]; then
+			    if [ -n "$commands" ]; then
+				commandArgs+=("$1")
+			    else
+				printf -v quotedSimpleCommand '%q ' "$@"
+				printf -v escapedFileMarker %q "$fileMarker"
+				commands="${quotedSimpleCommand//"$escapedFileMarker"/$fileMarker}"	# %q escapes {}, we don't want that to have it interpolated later.
+				break
+			    fi
 			elif [ -z "$count" ] && [[ "$1" =~ ^[0-9]+$ ]]; then
-			    ensureCaptureDir || exit $?
 			    # Number means N'th recent capture, but could also index into multiple results.
 			    count="$1"
-			    filespec="$(recallByNumber "$1")"
+			    filespec="$(recallByNumber "$1")" || exit $?
 			else
-			    ensureCaptureDir || exit $?
 			    if [ -z "$1" ]; then
 				# Empty argument means first capture, matcher done, following arguments are COMMAND-ARGS.
-				filespec="$(recallByNumber 1)"
+				filespec="$(recallByNumber 1)" || exit $?
 			    elif [[ "$1" =~ ^[0-9]+$ ]]; then
 				printUsage >&2 "$0"
 				exit 2
 			    elif potentialFilespec="${SMARTLESS_CAPTURE_DIR}/${1}" && [ -r "$potentialFilespec" ]; then
 				# Take the full given NAME.
 				filespec="$potentialFilespec"
-			    elif readarray -t filespecs < <(globmatch --files-matching "*${1}*" "$SMARTLESS_CAPTURE_DIR"/*) \
+			    elif type -t -- globmatch >/dev/null \
+				&& readarray -t filespecs < <(globmatch --files-matching "*${1}*" "$SMARTLESS_CAPTURE_DIR"/*) \
 				&& [ ${#filespecs[@]} -eq 1 ]
 			    then
 				# Take a unique partial NAME.
 				filespec="${filespecs[0]}"
 			    elif [ -n "$count" -a -n "$commands" ]; then
 				# With a COMMAND, "N PATTERN" is not supported and instead interpreted as
-				# "N COMMAND-ARG"; you need to use "N --grep PATTERN ;" instead.
+				# "N COMMAND-ARG"; you need to use "N -e PATTERN ;" instead.
 				commandArgs+=("$1")
 			    else
 				# Take the newest / N'th matching file.
-				filespec="$(recallGrep "$1")"
+				filespec="$(recallGrep -e "$1")" || exit $?
 			    fi
 			    haveMatcher=t
 			fi
@@ -169,8 +184,10 @@ do
 			;;
     esac
 done
-if [ -z "$filespec" ] && [ -z "$count" ] && [ ! "$haveMatcher" ]; then
-    filespec="$(recallByNumber 1)"
+if [ ${#grepArgs[@]} -gt 0 ]; then
+    filespec="$(recallGrep "${grepArgs[@]}")" || exit $?
+elif [ -z "$filespec" ] && [ -z "$count" ] && [ ! "$haveMatcher" ]; then
+    filespec="$(recallByNumber 1)" || exit $?
 fi
 if [ -z "$filespec" ]; then
     echo >&2 'ERROR: No such captured output.'
