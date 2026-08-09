@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.1.1 - RELEASEME
+### Added
+### Changed
+### Deprecated
+### Experimental
+### Removed
+- smartless-recall doesn't require `globmatch` (and therefore the shell-basics dependency) any more.
+### Fixed
+### Security
+
 ## 2.1.0 - 04-Aug-2026
 ### Changed
 - smartless-recall directly parses grep arguments without requiring wrapping those in --grep GREP-ARGS ... ; - that's too cumbersome and hard to remember.

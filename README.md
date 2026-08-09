@@ -13,7 +13,6 @@ The original author (Stefan Heule) wrote a [blog post](http://stefanheule.com/bl
 * `smartless` requires `bash`, common shell tools `cat`, `sed`, `rev`, `tac`, `tee`, `wc`, and a pager like `less`. All are available by default on most Unix systems.
 * To consider wrapping of lines that are longer than the terminal width the [`nowrap` command](https://github.com/goodell/nowrap) is needed. Without that, full physical lines will be counted, and this can lead to scrolling of output in the terminal. The nowrap implementation also relies on `pkill`, and ideally has `stdbuf` or `unbuffer` to reduce process spawning.
 * For recalling captured output by _PATTERN_ search, `grep` is needed.
-* [inkarkat/shell-basics](https://github.com/inkarkat/shell-basics) for recalling captured output via _NAMEGLOB_ (via the `globmatch` command)
 * To save disk space by de-duplicating captures, the [`rdfind` command](https://rdfind.pauldreik.se/) is used if available.
 * [inkarkat/shell-debugging](https://github.com/inkarkat/shell-debugging) for debugging (optional)
 
