@@ -194,10 +194,9 @@ if [ -z "$filespec" ]; then
 fi
 
 if [ -z "$commands" ]; then
-    # Do not use $PAGER (i.e. smartless) here; this would create another duplicate
-    # capture that messes up the N addressing (and is a bit wasteful). As only long
-    # output is captured, anyway, we can definitely use the real pager that
-    # smartless uses as well.
+    # Optimization: Do not use $PAGER (i.e. smartless) here, as the recalled files
+    # are passed as command-line arguments, not stdin, no smart paging would occur,
+    # and it'd just delegate to the SMARTLESS_PAGER, anyway.
     printf -v commands '%q %s' "${SMARTLESS_PAGER:-less}" "$SMARTLESS_PAGER_ARGUMENTS"
 fi
 if [ ${#commandArgs[@]} -gt 0 ]; then
