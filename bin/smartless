@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -o pipefail
 
 # smartless - a pager similar to less, but smarter
 #
