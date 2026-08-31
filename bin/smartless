@@ -381,7 +381,7 @@ do
                             { eval "${isDirListerHeader:+printf %s:\\\\n \"\$fileArg\"; }$SMARTLESS_DIR_LISTER \"\$fileArg\""; } > "$tempFile" 2>&1
                             tempFilespecs+=("$tempFile")
                             fileArg="$tempFile"
-			    ${DEBUG:+debugcustom --invert-match --} rm -f -- "${tempFilespec[@]}" 2>/dev/null
+                            ${DEBUG:+debugcustom --invert-match --} rm -f -- "${tempFilespecs[@]}" 2>/dev/null
                           else
                             hasNonFiles=t
                           fi
