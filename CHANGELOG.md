@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - smartless-recall doesn't require `globmatch` (and therefore the shell-basics dependency) any more.
 ### Fixed
+- Passed FILE(s) with fewer or equal than `SMARTLESS_NUM_LINES` lines that still require paging because of long lines aren't captured in `SMARTLESS_CAPTURE_DIR`, just like larger files.
 ### Security
 
 ## 2.1.0 - 04-Aug-2026
