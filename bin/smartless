@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -o pipefail
 
 # smartless - a pager similar to less, but smarter
 #
@@ -381,7 +382,7 @@ do
                             { eval "${isDirListerHeader:+printf %s:\\\\n \"\$fileArg\"; }$SMARTLESS_DIR_LISTER \"\$fileArg\""; } > "$tempFile" 2>&1
                             tempFilespecs+=("$tempFile")
                             fileArg="$tempFile"
-			    ${DEBUG:+debugcustom --invert-match --} rm -f -- "${tempFilespec[@]}" 2>/dev/null
+                            ${DEBUG:+debugcustom --invert-match --} rm -f -- "${tempFilespecs[@]}" 2>/dev/null
                           else
                             hasNonFiles=t
                           fi
@@ -398,7 +399,14 @@ if [ $# -gt 0 ] && [ ! "$hasNonFiles" ]; then
   if [ $(cat -- "$@" 2>/dev/null | wc -l) -gt $SMARTLESS_NUM_LINES ]; then
     delegateToPager "$@"
   else
-    cat -- "$@" | "${BASH_SOURCE[0]}" "${lessArgs[@]}"
+    # We might be able to show the complete file(s) contents without paging (but
+    # long lines could thwart that). If we do have to enter the pager, don't capture
+    # the file contents; we don't do that when delegating to the pager, neither.
+    # The partial contents with ... (full output truncated) ... will still be shown
+    # in the terminal; to completely avoid that we'd have to pre-render the file
+    # contents instead of simply counting lines and comparing to
+    # SMARTLESS_NUM_LINES.
+    cat -- "$@" | SMARTLESS_CAPTURE_DIR='' "${BASH_SOURCE[0]}" "${lessArgs[@]}"
     exit $?
   fi
 elif [ "$hasNonFiles" ]; then
