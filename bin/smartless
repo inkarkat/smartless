@@ -82,7 +82,8 @@ addeol()
 
 reverse()
 {
-  rev | tac
+  # Suppress "rev: stdin: Invalid or incomplete multibyte or wide character"
+  rev 2>/dev/null | tac
 }
 
 estimateLineCount()
@@ -99,7 +100,42 @@ estimateLineCount()
 
 render()
 {
-  printf %s "$@"
+  local line="$*"
+  line="${line//$'\x00'/[07m^@[0m}"   # XXX: Bash cannot represent NUL characters.
+  line="${line//$'\x01'/[07m^A[0m}"
+  line="${line//$'\x02'/[07m^B[0m}"
+  line="${line//$'\x03'/[07m^C[0m}"
+  line="${line//$'\x04'/[07m^D[0m}"
+  line="${line//$'\x05'/[07m^E[0m}"
+  line="${line//$'\x06'/[07m^F[0m}"
+  line="${line//$'\x07'/[07m^G[0m}"
+  line="${line//$'\x0b'/[07m^K[0m}"
+  line="${line//$'\x0c'/[07m^L[0m}"
+  line="${line//$'\x0e'/[07m^N[0m}"
+  line="${line//$'\x0f'/[07m^O[0m}"
+  line="${line//$'\x10'/[07m^P[0m}"
+  line="${line//$'\x11'/[07m^Q[0m}"
+  line="${line//$'\x12'/[07m^R[0m}"
+  line="${line//$'\x13'/[07m^S[0m}"
+  line="${line//$'\x14'/[07m^T[0m}"
+  line="${line//$'\x15'/[07m^U[0m}"
+  line="${line//$'\x16'/[07m^V[0m}"
+  line="${line//$'\x17'/[07m^W[0m}"
+  line="${line//$'\x18'/[07m^X[0m}"
+  line="${line//$'\x19'/[07m^Y[0m}"
+  line="${line//$'\x1a'/[07m^Z[0m}"
+  line="${line//$'\x1c'/[07m^\\[0m}"
+  line="${line//$'\x1d'/[07m^][0m}"
+  line="${line//$'\x1e'/[07m^^[0m}"
+  line="${line//$'\x1f'/[07m^_[0m}"
+  line="${line//$'\x7f'/[07m^?[0m}"
+
+  # Note: High-bit ASCII characters should be rendered as <XX> (where XX is the
+  # hex code), but these are rare and nowrap complains about "UTF-8 "\x95" does
+  # not map to Unicode" for most of them, anyway.
+  #line="${line//$'\x80'/[07m<80>[0m}"
+
+  printf %s "$line"
 }
 
 prePagerPipelineStep=
@@ -114,7 +150,7 @@ if type -t nowrap >/dev/null; then
   killUselessPager()
   {
     tee  >(
-      wrappedLineNum=$(nowrap --columns="$COLUMNS" --wrap | wc --lines)
+      wrappedLineNum=$(nowrap --columns="$COLUMNS" --wrap 2>/dev/null | wc --lines)
       [ -n "$wrappedLineNum" ] && [ $wrappedLineNum -le $SMARTLESS_NUM_LINES ] \
           && pkill --parent "$SCRIPT_PID" --exact -- "$SMARTLESS_PAGER"
     )
