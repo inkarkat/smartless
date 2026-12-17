@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.1.2 - RELEASEME
+
+### Added
+
+### Changed
+
+### Deprecated
+
+### Experimental
+
+### Removed
+
+### Fixed
+
+- Non-printable (7-bit ASCII) characters are also rendered as reversed ^X in
+  the terminal, like they are inside the pager. Unfortunately, the Nul
+  character (^@), i.e. the most important non-printable one, cannot be rendered
+  at all, and it also isn't displayed in less if it's contained in the head.
+
+### Security
+
 ## 2.1.1 - 30-Nov-2026
 
 ### Removed
