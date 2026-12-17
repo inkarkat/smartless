@@ -97,6 +97,11 @@ estimateLineCount()
   printf %d $(((lineWidth - 1) / COLUMNS + 1))
 }
 
+render()
+{
+  printf %s "$@"
+}
+
 prePagerPipelineStep=
 typeset -a NOWRAP=()
 closeNowrapCoproc()
@@ -186,7 +191,7 @@ handleHead()
     if ((shownLineCnt + netLineCnt <= beginLineNum)); then
       ${DEBUG:+debuglog --module head 'taking in full'}
       shownCompleteLines+="${line}"$'\n'
-      printf '%s\n' "$line"
+      render "$line"$'\n'
       line=''
       let shownLineCnt+=netLineCnt
       let wrappedLineCnt+=netLineCnt-1
@@ -194,7 +199,7 @@ handleHead()
       # Too long; only print what fits the terminal and show in full in pager.
       availableLines=$((beginLineNum - shownLineCnt))
       ${DEBUG:+debuglogf --module head 'I already had %d, now %d and available %d' $shownLineCnt $netLineCnt $availableLines}
-      countNetLines $availableLines; [ -z "$netLines" ] || printf '%s' "$netLines"
+      countNetLines $availableLines; [ -z "$netLines" ] || render "$netLines"
       let wrappedLineCnt+=availableLines-1
       [ $availableLines -lt $netLineCnt ] && isTruncated=t
       lineRemainder="$line"$'\n'
@@ -214,7 +219,7 @@ handleHead()
       # Too long; only print what fits the terminal and show in full in pager.
       availableLines=$((beginLineNum - shownLineCnt))
       ${DEBUG:+debuglogf --module head 'I already had %d, now incomplete %d and available %d' $shownLineCnt $netLineCnt $availableLines}
-      countNetLines $availableLines; [ -z "$netLines" ] || printf '%s' "$netLines"
+      countNetLines $availableLines; [ -z "$netLines" ] || render "$netLines"
       let wrappedLineCnt+=availableLines-1
       [ $availableLines -lt $netLineCnt ] && isTruncated=t
       lineRemainder="$line"
@@ -322,7 +327,8 @@ handleTail()
   elif [ ! "$isTruncated" ]; then
     collectedLines="${collectedLinesWithoutTruncation:-$collectedLines}"
   fi
-  printf %s "$collectedLines" | reverse # Undo the reversal of both lines and characters.
+  output="$(printf %s "$collectedLines" | reverse; printf @)"; output="${output%@}" # Undo the reversal of both lines and characters.
+  render "$output"
 
   ${DEBUG:+debugcustom --module files --to "${HOME}/tmp/smartless/collectedLinesOrig" printf %s "$collectedLines"}
 
@@ -444,7 +450,7 @@ then
   # Fill the second half of the terminal with trailing lines.
   handleTail
 else
-  printf '%s%s' "$earlyIncompleteLine" "$line"
+  render "${earlyIncompleteLine}${line}"
 fi
 closeNowrapCoproc
 exit 0
